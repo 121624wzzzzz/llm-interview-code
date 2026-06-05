@@ -39,15 +39,10 @@ from typing import Dict, List, Tuple
 
 def get_stats(ids: List[int]) -> Dict[Tuple[int, int], int]:
     """统计所有相邻 pair 的出现次数 — 一行核心"""
-    return {
-        pair: ids[i:i+2].count(pair)
-        for pair in set(zip(ids, ids[1:]))
-    }
-    # 等价简化版（面试手撕用）:
-    # counts = {}
-    # for pair in zip(ids, ids[:-1]):
-    #     counts[pair] = counts.get(pair, 0) + 1
-    # return counts
+    counts: Dict[Tuple[int, int], int] = {}
+    for pair in zip(ids, ids[1:]):
+        counts[pair] = counts.get(pair, 0) + 1
+    return counts
 
 
 def get_stats_v2(ids: List[int]) -> Dict[Tuple[int, int], int]:

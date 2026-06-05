@@ -18,10 +18,10 @@ class mha(nn.Module):
         qv=self.q(x).view(b,l,self.nh,self.hd).transpose(1,2)
         kv=self.k(x).view(b,l,self.nh,self.hd).transpose(1,2)
         vv=self.v(x).view(b,l,self.nh,self.hd).transpose(1,2)
-        scores=F.softmax(torch.matmul(qv,kv.transpose(-1,-2))/self.hd**0.5,-1)
+        scores=torch.matmul(qv,kv.transpose(-1,-2))/self.hd**0.5
         if mask is not None:
-            scores=scores.masked_fill(mask,-float('inf')) 
-        ov=torch.matmul(scores,vv).transpose(1,2).contiguous().view(b,l,d)
+            scores=scores.masked_fill(mask,-float('inf'))
+        ov=torch.matmul(F.softmax(scores,-1),vv).transpose(1,2).contiguous().view(b,l,d)
         return self.o(ov)
 
 class gqa(nn.Module):
@@ -43,7 +43,7 @@ class gqa(nn.Module):
         qv=self.q(x).view(b,l,-1,self.d//self.qh).transpose(1,2)
         kv=self.k(x).view(b,l,-1,self.d//self.qh).transpose(1,2).repeat_interleave(self.qh//self.kh,dim=1)
         vv=self.v(x).view(b,l,-1,self.d//self.qh).transpose(1,2).repeat_interleave(self.qh//self.kh,dim=1)
-        attscore=torch.matmul(qv,kv.transpose(-1,-2))//(self.d//self.qh)**0.5
+        attscore=torch.matmul(qv,kv.transpose(-1,-2))/(self.d//self.qh)**0.5
         if mask is not None:
             attscore=attscore.masked_fill(mask,-float('inf'))
         ov=torch.matmul(F.softmax(attscore,-1),vv).transpose(1,2).contiguous().view(b,l,-1)

@@ -47,7 +47,7 @@ def compute_grpo_advantage(rewards: torch.Tensor, group_size: int) -> torch.Tens
     """
     rew = rewards.view(-1, group_size)           # (n_prompts, group_size)
     mean = rew.mean(dim=1, keepdim=True)
-    std = rew.std(dim=1, keepdim=True) + 1e-8
+    std = rew.std(dim=1, keepdim=True, unbiased=False) + 1e-8
     advantages = (rew - mean) / std
     return advantages.view(-1)
 

@@ -88,25 +88,21 @@ def quick_gelu(x):
     return x * torch.sigmoid(1.702 * x)
 
 
-# ============ SwiGLU FFN（面试常考） ============
-
-class SwiGLUFFN(nn.Module):
-    """SwiGLU FFN — LLaMA 系列
-
-    相比标准 FFN (Linear -> ReLU -> Linear):
-    标准 FFN:  H -> 4H -> H        参数量: 8H^2
-    SwiGLU:   H -> (8/3)H -> H    参数量: (8/3+8/3+8/3)H^2 = 8H^2  一致
-    """
-    def __init__(self, H):
-        super().__init__()
-        H_ff = int(H * 8 / 3)          # 同等参数量时 hidden 缩到 8/3
-        self.gate = nn.Linear(H, H_ff, bias=False)
-        self.up = nn.Linear(H, H_ff, bias=False)
-        self.down = nn.Linear(H_ff, H, bias=False)
-
-    def forward(self, x):
-        return self.down(silu(self.gate(x)) * self.up(x))
-
+# ============ SwiGLU FFN（优先从 transformer_block 引用，避免重复定义） ============
+try:
+    from .transformer_block import SwiGLUFFN
+except ImportError:
+    # 直接运行时相对导入失败，这里内联一个副本
+    class SwiGLUFFN(nn.Module):
+        """SwiGLU FFN — LLaMA 系列"""
+        def __init__(self, H):
+            super().__init__()
+            H_ff = int(H * 8 / 3)
+            self.gate = nn.Linear(H, H_ff, bias=False)
+            self.up = nn.Linear(H, H_ff, bias=False)
+            self.down = nn.Linear(H_ff, H, bias=False)
+        def forward(self, x):
+            return self.down(silu(self.gate(x)) * self.up(x))
 
 # ============ 可视化对比 ============
 
